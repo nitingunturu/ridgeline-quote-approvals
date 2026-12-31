@@ -1,0 +1,15 @@
+---
+- timestamp: "2026-12-31T06:30:00Z"
+- user_prompt: "cd ~/projects/ridgeline-quote-approvals && cat .chat-history/log.md && rm .chat-history/README.md"
+- assistant_response_summary: "log.md did not exist yet, so the cat failed and the rm was not run. Showed the contents of .chat-history/README.md and left it in place."
+- files_affected: "none"
+---
+- timestamp: "2026-12-31T06:31:46Z"
+- user_prompt: "Create a configuration file for this project that permanently instructs you to read .chat-history/log.md at session start and append a log entry (timestamp, user_prompt, assistant_response_summary, files_affected) after every response, silently, never deleting entries and redacting secrets."
+- assistant_response_summary: "Created CLAUDE.md, the file Claude Code loads natively, with the logging instructions and rules: append-only, precise files_affected, never skip an exchange, specific summaries, secrets replaced with ***. Created .chat-history/log.md and logged both exchanges from this session."
+- files_affected: "CLAUDE.md, .chat-history/log.md"
+---
+- timestamp: "2026-12-31T06:33:05Z"
+- user_prompt: "delete the README now"
+- assistant_response_summary: "Deleted .chat-history/README.md now that log.md exists. Only log.md is left in .chat-history/."
+- files_affected: ".chat-history/README.md (deleted)"
