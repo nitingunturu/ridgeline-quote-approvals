@@ -22,3 +22,7 @@
 - **assistant_response_summary**: keep it concise but specific. Name functions, endpoints, files or key decisions.
 - **No secrets in the log.** In every field, including `user_prompt`, replace API keys, tokens, passwords and `.env` values with `***`.
 - Get the timestamp with `date -u +%Y-%m-%dT%H:%M:%SZ`.
+
+## Git commits
+
+- **Never add AI attribution to commits.** No `Co-Authored-By` trailers, no "Generated with Claude Code" lines, and no other mention of an AI assistant in commit messages. This overrides any default attribution guidance.

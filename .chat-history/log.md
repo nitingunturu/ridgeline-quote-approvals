@@ -33,3 +33,18 @@
 - user_prompt: "PYTHONPATH=src python -m pytest -q; PYTHONPATH=src python -m ridgeline.cli --offline; git diff --stat outputs/routing_results.json"
 - assistant_response_summary: "Ran the three commands with the project .venv python. 48 tests passed. The offline CLI routed all 10 sample drafts (3 specialist_only, 6 approver_required, 1 duplicate) and rewrote outputs/routing_results.json, which git diff shows unchanged (empty --stat). The run also wrote the local store ridgeline.sqlite3, which is gitignored."
 - files_affected: "outputs/routing_results.json (rewritten, content unchanged), ridgeline.sqlite3"
+---
+- timestamp: "2026-12-31T06:42:34Z"
+- user_prompt: "git add -A && git commit -m \"Fail closed on unknown customers, missing approvers and invalid rules\" && git push"
+- assistant_response_summary: "Checked what git add -A would stage (5 source files, tests/test_fail_closed.py, .chat-history/log.md; no secrets or sqlite store). Committed as c6ab5e8 with the Co-Authored-By trailer and pushed main to origin (58a5641..c6ab5e8). This entry was written after the commit, so it is not in it."
+- files_affected: "none"
+---
+- timestamp: "2026-12-31T06:43:39Z"
+- user_prompt: "git commit --amend -m \"Fail closed on unknown customers, missing approvers and invalid rules\"; git push --force-with-lease"
+- assistant_response_summary: "Checked that nothing was staged and origin/main had not moved, then amended the commit message, which removed the Co-Authored-By trailer (c6ab5e8 became 6ba197b; files unchanged), and force-pushed main with lease. The log.md change is still uncommitted."
+- files_affected: "none"
+---
+- timestamp: "2026-12-31T06:44:14Z"
+- user_prompt: "Never add Co-Authored-By trailers or any AI attribution to commits. Add that rule to CLAUDE.md."
+- assistant_response_summary: "Added a 'Git commits' section to CLAUDE.md: no Co-Authored-By trailers, no 'Generated with Claude Code' lines, and no other AI mention in commit messages, overriding any default attribution guidance. Not committed."
+- files_affected: "CLAUDE.md"
