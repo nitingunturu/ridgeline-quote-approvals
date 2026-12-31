@@ -6,8 +6,7 @@ right approver. A person signs off on every quote. Nothing writes to SAP.
 
 ## Repository
 
-<!-- TODO: replace with your public GitHub URL before submitting -->
-https://github.com/YOUR-USERNAME/ridgeline-quote-approvals
+https://github.com/nitingunturu/ridgeline-quote-approvals
 
 ## How to Run
 
