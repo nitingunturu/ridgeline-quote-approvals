@@ -1,0 +1,49 @@
+# Ridgeline approval policy. Edited by sales operations, not by engineers.
+# Changing this file changes routing on the next run. No code release required.
+version: "2026-10-12"
+
+pricing:
+  # Baseline the effective discount is measured against.
+  #   list     - policy as written today. Contract customers trip thresholds
+  #              on discounts no rep granted.
+  #   contract - measures only discretionary discount granted on top of the
+  #              price the customer is already entitled to.
+  discount_baseline: list
+  expired_contract_falls_back_to_list: true
+
+tiers:
+  - name: specialist_only
+    when: {max_effective_discount_pct: 15, max_net_total: 25000}
+    approver_role: null
+  - name: regional_manager
+    when: {max_effective_discount_pct: 25}
+    approver_role: regional_manager
+    scope: region
+  - name: vp_sales
+    when: {}                      # everything above the tiers before it
+    approver_role: vp_sales
+    scope: global
+
+specialist_review:
+  min_extraction_confidence: 0.85
+  max_stock_age_hours: 24
+  max_reporting_export_age_hours: 36
+  flag_expired_contract: true
+  flag_zero_stock: true
+  flag_insufficient_stock: true
+
+duplicates:
+  window_hours: 24
+  match_on: [rfq_id, lines]
+
+stock_api:
+  timeout_seconds: 3
+  max_attempts: 3
+  backoff_seconds: [0.5, 1.0, 2.0]
+  batch_size: 50
+
+approvals:
+  # A quote specialist signs off on every quote, including specialist_only.
+  specialist_signoff_always_required: true
+  # Backup chains in the approver table are circular; one hop only.
+  max_backup_hops: 1

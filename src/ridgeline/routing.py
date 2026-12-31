@@ -1,0 +1,94 @@
+"""Approval tier selection and approver resolution.
+
+Both are driven entirely by rules.yaml. Adding a tier or moving a threshold is
+a config edit.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+
+from .reporting import Approver, ReportingSnapshot
+
+
+@dataclass(frozen=True)
+class Routing:
+    tier: str
+    approver_id: str | None
+    approver_role: str | None
+    resolved_via_backup_of: str | None = None
+    note: str | None = None
+
+
+def select_tier(rules: dict, effective_discount_pct: Decimal, net_total: Decimal) -> dict:
+    """First tier whose conditions all hold. Tiers are ordered least to most senior.
+
+    Thresholds are compared against the effective discount as reported (two
+    decimals) so the published number always justifies the tier it produced.
+    """
+    for tier in rules["tiers"]:
+        when = tier.get("when") or {}
+        max_disc = when.get("max_effective_discount_pct")
+        max_net = when.get("max_net_total")
+        # "15% or less" is inclusive; "under $25,000" is exclusive.
+        if max_disc is not None and effective_discount_pct > Decimal(str(max_disc)):
+            continue
+        if max_net is not None and net_total >= Decimal(str(max_net)):
+            continue
+        return tier
+    return rules["tiers"][-1]
+
+
+def resolve_approver(
+    snapshot: ReportingSnapshot,
+    role: str | None,
+    region: str | None,
+    day: date,
+    max_backup_hops: int,
+) -> tuple[Approver | None, str | None, str | None]:
+    """Return (approver, id of the person they are backing up, note).
+
+    Backup chains in the approver table are circular, so hops are capped.
+    """
+    if role is None:
+        return None, None, None
+
+    primary = snapshot.find_approver(role, region)
+    if primary is None:
+        return None, None, f"no approver configured for role {role} in region {region}"
+
+    current, backing_up, hops = primary, None, 0
+    while current.is_out(day) and hops < max_backup_hops:
+        nxt = snapshot.approvers.get(current.backup_approver_id or "")
+        if nxt is None:
+            return current, backing_up, f"{current.approver_id} is out and has no backup"
+        backing_up, current, hops = current.approver_id, nxt, hops + 1
+
+    note = None
+    if current.is_out(day):
+        note = f"{current.approver_id} is also out; backup hop limit reached"
+    return current, backing_up, note
+
+
+def route(
+    rules: dict,
+    snapshot: ReportingSnapshot,
+    effective_discount_pct: Decimal,
+    net_total: Decimal,
+    customer_region: str | None,
+    day: date,
+) -> Routing:
+    tier = select_tier(rules, effective_discount_pct, net_total)
+    role = tier.get("approver_role")
+    region = customer_region if tier.get("scope") == "region" else None
+    approver, backing_up, note = resolve_approver(
+        snapshot, role, region, day, rules["approvals"]["max_backup_hops"]
+    )
+    return Routing(
+        tier=tier["name"],
+        approver_id=approver.approver_id if approver else None,
+        approver_role=role,
+        resolved_via_backup_of=backing_up,
+        note=note,
+    )
