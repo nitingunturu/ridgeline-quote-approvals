@@ -8,7 +8,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from .config import Settings, load_rules
+from .config import Settings, load_rules, validate_rules
 from .pricing import PricedQuote, price_quote
 from .reporting import ReportingSnapshot
 from .routing import Routing, route
@@ -119,7 +119,9 @@ def collect_flags(
 class QuotePipeline:
     def __init__(self, settings: Settings, stock_client: StockClient, rules: dict | None = None):
         self.settings = settings
-        self.rules = rules if rules is not None else load_rules(settings.rules_path)
+        self.rules = (
+            validate_rules(rules) if rules is not None else load_rules(settings.rules_path)
+        )
         self.snapshot = ReportingSnapshot(settings.reporting_db_path, settings.now)
         self.stock_client = stock_client
 
@@ -149,6 +151,11 @@ class QuotePipeline:
             seen.append((draft["draft_id"], sig, created))
 
             customer = self.snapshot.customers.get(draft["customer_id"])
+            if customer is None:
+                flags.append({
+                    "line": None,
+                    "reason": f"customer {draft['customer_id']} not found in the customer master",
+                })
             routing = route(
                 self.rules, self.snapshot, eff, priced.net_total,
                 customer.region if customer else None, day,
@@ -159,7 +166,11 @@ class QuotePipeline:
             if original is not None:
                 # Rule 11: do not create a second approval request.
                 status, approver = "duplicate", None
-            elif routing.approver_id is None:
+            elif routing.approver_role is None:
+                # Decided by the tier, not by whether a person was found: a
+                # quote that needs a manager still needs one when the lookup
+                # fails. It then stays approver_required with no approver_id
+                # and a flag saying why.
                 status, approver = "specialist_only", None
             else:
                 status, approver = "approver_required", routing.approver_id

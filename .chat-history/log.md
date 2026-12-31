@@ -13,3 +13,23 @@
 - user_prompt: "delete the README now"
 - assistant_response_summary: "Deleted .chat-history/README.md now that log.md exists. Only log.md is left in .chat-history/."
 - files_affected: ".chat-history/README.md (deleted)"
+---
+- timestamp: "2026-12-31T06:35:16Z"
+- user_prompt: "Walk me through src/ridgeline/pricing.py and src/ridgeline/routing.py. For each design decision, tell me what would break if it had been done the other way. I have to defend this code on camera, so reason it out rather than summarising."
+- assistant_response_summary: "Explained the design decisions in price_quote, PricedQuote.effective_discount_pct, select_tier, resolve_approver and route, and what each alternative would break: Decimal with ROUND_HALF_UP, the injected now, three totals, comparing on the 2-decimal value, inclusive vs exclusive bounds, AND within a tier plus fall-through, fallback to the last tier, the backup hop cap. Ran a probe script (not in the repo) that confirmed weak spots: an unknown customer routes to U01 with no flag; a region with no manager drops to specialist_only; a typo'd 'when' key or reordered tiers in rules.yaml silently change routing; a future-dated contract is reported as expired; an unknown part prices at 0 and shrinks the totals used for routing. All 31 tests pass. No code changed."
+- files_affected: "none"
+---
+- timestamp: "2026-12-31T06:36:23Z"
+- user_prompt: "Walk me through src/ridgeline/pricing.py and src/ridgeline/routing.py. For each design decision, tell me what would break if it had been done the other way. I have to defend this code on camera, so reason it out rather than summarising. (repeated)"
+- assistant_response_summary: "Confirmed pricing.py and routing.py are unchanged since the last walkthrough (git status). Gave a camera-rehearsal version as likely questions with reasoned answers: Decimal and ROUND_HALF_UP, the injected now, list vs contract baseline, AND plus fall-through giving OR, the asymmetric bounds, comparing on the 2-decimal value, fail-closed last tier, the backup hop cap. Ended with the fail-open weak spots (unknown customer, missing regional approver, unvalidated rules.yaml, future contract shown as expired, unknown part priced at 0). No code changed."
+- files_affected: "none"
+---
+- timestamp: "2026-12-31T06:40:51Z"
+- user_prompt: "fix the fail-open issues and add tests"
+- assistant_response_summary: "Fixed the fail-open paths. Added validate_rules and RulesError in config.py, called from load_rules and QuotePipeline.__init__: unknown tier and condition keys, thresholds out of order, last tier not a catch-all or without an approver_role, bad scope, bad discount_baseline and bad max_backup_hops are refused, and all problems are reported together. PricedQuote.effective_discount_pct raises on an unknown baseline. route() leaves a regional tier unassigned, with a note, when the customer region is unknown. The pipeline flags unknown customers and takes status from the tier's approver_role, so a missing approver stays approver_required. The specialist approve step in api._decide returns 409 when no approver was resolved (reject still allowed). Added tests/test_fail_closed.py (17 tests). 48/48 pass, the 5 behaviour tests fail on the old code, and the sample output is identical. Not fixed: future-dated contract shown as expired, unknown part priced at 0."
+- files_affected: "src/ridgeline/config.py, src/ridgeline/pricing.py, src/ridgeline/routing.py, src/ridgeline/pipeline.py, src/ridgeline/api.py, tests/test_fail_closed.py"
+---
+- timestamp: "2026-12-31T06:41:55Z"
+- user_prompt: "PYTHONPATH=src python -m pytest -q; PYTHONPATH=src python -m ridgeline.cli --offline; git diff --stat outputs/routing_results.json"
+- assistant_response_summary: "Ran the three commands with the project .venv python. 48 tests passed. The offline CLI routed all 10 sample drafts (3 specialist_only, 6 approver_required, 1 duplicate) and rewrote outputs/routing_results.json, which git diff shows unchanged (empty --stat). The run also wrote the local store ridgeline.sqlite3, which is gitignored."
+- files_affected: "outputs/routing_results.json (rewritten, content unchanged), ridgeline.sqlite3"

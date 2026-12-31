@@ -48,7 +48,14 @@ class PricedQuote:
         baseline 'list' is the policy as written. 'contract' measures only the
         discretionary discount granted on top of the customer's entitled price.
         """
-        denominator = self.list_total if baseline == "list" else self.base_total
+        # An unrecognised baseline must not silently mean 'contract': that
+        # gives a lower discount and so less escalation.
+        if baseline == "list":
+            denominator = self.list_total
+        elif baseline == "contract":
+            denominator = self.base_total
+        else:
+            raise ValueError(f"unknown discount baseline {baseline!r}")
         if denominator == 0:
             return Decimal("0.00")
         pct = (Decimal(1) - (self.net_total / denominator)) * 100

@@ -81,7 +81,18 @@ def route(
 ) -> Routing:
     tier = select_tier(rules, effective_discount_pct, net_total)
     role = tier.get("approver_role")
-    region = customer_region if tier.get("scope") == "region" else None
+    regional = tier.get("scope") == "region"
+    if role is not None and regional and not customer_region:
+        # find_approver reads region None as 'any region', which would hand the
+        # quote to whichever manager is first in the file. Leave it unassigned
+        # instead; the pipeline keeps it approver_required.
+        return Routing(
+            tier=tier["name"],
+            approver_id=None,
+            approver_role=role,
+            note=f"customer region unknown, so no {role} can be chosen",
+        )
+    region = customer_region if regional else None
     approver, backing_up, note = resolve_approver(
         snapshot, role, region, day, rules["approvals"]["max_backup_hops"]
     )

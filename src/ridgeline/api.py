@@ -101,7 +101,18 @@ def build_app(settings: Optional[Settings] = None, offline: bool = False) -> Fas
         if row.workflow_status == "pending_specialist":
             if user.role != SPECIALIST_ROLE:
                 raise HTTPException(403, "a quote specialist signs off first")
-            nxt = "approved" if row.routing_status == "specialist_only" else "pending_approver"
+            if row.routing_status == "specialist_only":
+                nxt = "approved"
+            elif approve and row.approver_id is None:
+                # Moving it on would leave it pending_approver with nobody
+                # able to act on it. The specialist can still reject it.
+                raise HTTPException(
+                    409,
+                    f"{draft_id} needs an approver but none could be resolved; "
+                    "fix the customer or approver record and reprocess",
+                )
+            else:
+                nxt = "pending_approver"
         elif row.workflow_status == "pending_approver":
             if user.approver_id != row.approver_id:
                 raise HTTPException(
