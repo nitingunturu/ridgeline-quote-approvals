@@ -95,6 +95,40 @@ def test_specialist_cannot_send_on_a_quote_with_no_approver(settings, monkeypatc
     assert r.json()["status"] == "rejected"
 
 
+# -- unknown part -----------------------------------------------------------
+
+@pytest.mark.parametrize("unknown_lines", ["one", "all"])
+def test_unknown_part_always_requires_an_approver(
+    settings, stock_client, rules, drafts, unknown_lines
+):
+    """DQ-24101 is specialist_only when every part is known. An unknown part
+    counts as 0 in the totals, so it used to stay specialist_only however large
+    the real quote was."""
+    draft = only(drafts, "DQ-24101")
+    lines = draft[0]["lines"]
+    changed = lines[:1] if unknown_lines == "one" else lines
+    for line in changed:
+        line["part_number"] = "NO-SUCH-PART"
+        line["quantity"] = 100000
+
+    [q] = QuotePipeline(settings, stock_client, rules).process(draft)
+
+    assert q.net_total < 25000
+    assert q.status == "approver_required"
+    assert q.routing.tier == "regional_manager"
+    assert q.approver_id is not None
+    flagged = [f["line"] for f in q.specialist_review_flags
+               if f["reason"] == "part not found in the product master"]
+    assert flagged == [line["line"] for line in changed]
+
+
+def test_unknown_part_does_not_lower_a_more_senior_tier(settings, rules):
+    snapshot = QuotePipeline(settings, None, rules).snapshot
+    r = route(rules, snapshot, Decimal("30"), Decimal("1000"), None,
+              settings.now.date(), has_unknown_part=True)
+    assert r.tier == "vp_sales"
+
+
 # -- rules.yaml validation --------------------------------------------------
 
 def test_shipped_rules_are_valid(rules):

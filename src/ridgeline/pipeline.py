@@ -159,6 +159,7 @@ class QuotePipeline:
             routing = route(
                 self.rules, self.snapshot, eff, priced.net_total,
                 customer.region if customer else None, day,
+                has_unknown_part=priced.has_unknown_part,
             )
             if routing.note:
                 flags.append({"line": None, "reason": routing.note})

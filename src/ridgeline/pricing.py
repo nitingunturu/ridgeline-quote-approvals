@@ -42,6 +42,11 @@ class PricedQuote:
     base_total: Decimal
     net_total: Decimal
 
+    @property
+    def has_unknown_part(self) -> bool:
+        """True when a line has no price, so every total here is understated."""
+        return any(l.price_source == "unknown" for l in self.lines)
+
     def effective_discount_pct(self, baseline: str) -> Decimal:
         """Policy rule 6: 1 - (net total / total at the baseline price).
 

@@ -68,3 +68,23 @@
 - user_prompt: "cd ~/projects/ridgeline-quote-approvals && source .venv/bin/activate && clear"
 - assistant_response_summary: "Didn't run it: activation and clear don't carry over between the assistant's shell calls and wouldn't affect the user's terminal. Noted that python already resolves to .venv/bin/python in this session and suggested running the line with the ! prefix or in the user's own terminal."
 - files_affected: "none"
+---
+- timestamp: "2027-01-01T01:57:55Z"
+- user_prompt: "cd ~/projects/ridgeline-quote-approvals; git add -A && git commit -m \"Update session log\" && git push; git status --short"
+- assistant_response_summary: "Committed the two pending log entries as 9f2871a 'Update session log' (no AI attribution) and pushed main (9ab8caa..9f2871a). git status --short was empty right after. This entry was written afterwards, so log.md is modified again."
+- files_affected: "none"
+---
+- timestamp: "2027-01-01T02:02:09Z"
+- user_prompt: "confirm you can read CLAUDE.md and .chat-history/log.md"
+- assistant_response_summary: "Confirmed both files are readable and summarised their contents: CLAUDE.md's logging and commit-attribution rules, and the log's latest state (fail-closed fixes pushed, two known issues still open)."
+- files_affected: "none"
+---
+- timestamp: "2027-01-01T02:05:26Z"
+- user_prompt: "What are the two known issues still open? For each: is it actually still present in the code, or was it fixed in a later commit and the log entry is just stale? Answer only, do not change any files."
+- assistant_response_summary: "Both still present, confirmed by reading the code: contract_for in reporting.py reports a future-dated contract as expired, and price_quote prices an unknown part at 0, which shrinks the routing totals. No later commit touched them. No files changed. Logged one exchange late because the user asked for no file changes."
+- files_affected: "none"
+---
+- timestamp: "2027-01-01T02:05:26Z"
+- user_prompt: "In pricing.py an unknown part is priced at Decimal(0), so a quote can fall under the $25,000 threshold and route to specialist_only. That is fail-open. Fix it so any quote containing a part not in the product master always requires an approver and never routes to specialist_only. Keep the existing flag. Do not add a new status value. Add a test."
+- assistant_response_summary: "Added PricedQuote.has_unknown_part, passed by the pipeline through route() to select_tier(), which then skips tiers with no approver_role. Flag and status values unchanged. Added 2 tests (3 cases) to test_fail_closed.py; 51/51 pass, and the 2 pipeline cases fail without the fix. Sample output unchanged. Remaining limit: the unknown part still counts as 0, so a quote can go to a regional manager when its real discount would need the VP. Not committed."
+- files_affected: "src/ridgeline/pricing.py, src/ridgeline/routing.py, src/ridgeline/pipeline.py, tests/test_fail_closed.py, outputs/routing_results.json (rewritten, content unchanged), ridgeline.sqlite3"

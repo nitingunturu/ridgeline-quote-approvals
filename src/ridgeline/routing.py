@@ -21,13 +21,23 @@ class Routing:
     note: str | None = None
 
 
-def select_tier(rules: dict, effective_discount_pct: Decimal, net_total: Decimal) -> dict:
+def select_tier(
+    rules: dict,
+    effective_discount_pct: Decimal,
+    net_total: Decimal,
+    has_unknown_part: bool = False,
+) -> dict:
     """First tier whose conditions all hold. Tiers are ordered least to most senior.
 
     Thresholds are compared against the effective discount as reported (two
     decimals) so the published number always justifies the tier it produced.
+
+    An unknown part counts as 0 in the totals, so they cannot show that a quote
+    is small enough to need no approver. Tiers without one are skipped.
     """
     for tier in rules["tiers"]:
+        if has_unknown_part and tier.get("approver_role") is None:
+            continue
         when = tier.get("when") or {}
         max_disc = when.get("max_effective_discount_pct")
         max_net = when.get("max_net_total")
@@ -78,8 +88,9 @@ def route(
     net_total: Decimal,
     customer_region: str | None,
     day: date,
+    has_unknown_part: bool = False,
 ) -> Routing:
-    tier = select_tier(rules, effective_discount_pct, net_total)
+    tier = select_tier(rules, effective_discount_pct, net_total, has_unknown_part)
     role = tier.get("approver_role")
     regional = tier.get("scope") == "region"
     if role is not None and regional and not customer_region:
